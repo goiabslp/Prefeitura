@@ -7,6 +7,11 @@ import {
   isComprasFimDeAnoPeriodActive,
   shouldShowComprasFimDeAnoModal,
   markComprasFimDeAnoModalSeen,
+  buildCienteParalisacaoRecord,
+  getOrderCienteParalisacaoInfo,
+  hasOrderCienteParalisacao,
+  CIENTE_PARALISACAO_TAG_LABEL,
+  CIENTE_PARALISACAO_HISTORY_TAG,
 } from '../utils/comprasComunicado.ts';
 
 function createMemoryStorage() {
@@ -73,6 +78,7 @@ test('4. Componente ComprasFimDeAnoModal contém os textos obrigatórios e integ
   assert.ok(modalCode.includes('Período de paralisação'));
   assert.ok(modalCode.includes('21/12/2026 a 31/12/2026'));
   assert.ok(modalCode.includes('Agradecemos a compreensão de todos e desejamos boas festas!'));
+  assert.ok(modalCode.includes('Novos pedidos poderão ser realizados normalmente durante a paralisação.'));
   assert.ok(modalCode.includes('CIENTE'));
   assert.ok(modalCode.includes('backdrop-blur-md'));
   assert.equal(/\balert\s*\(/.test(modalCode), false, 'Não deve usar alert nativo');
@@ -80,4 +86,68 @@ test('4. Componente ComprasFimDeAnoModal contém os textos obrigatórios e integ
   const homeCode = fs.readFileSync('components/HomeScreen.tsx', 'utf8');
   assert.ok(homeCode.includes('ComprasFimDeAnoModal'));
   assert.ok(homeCode.includes("activeBlock === 'compras'"));
+});
+
+test('5. Registro automático de ciência da paralisação (21/12/2026 a 31/12/2026) sem retroatividade', () => {
+  // Antes do período: não gera registro
+  assert.equal(
+    buildCienteParalisacaoRecord('Maria Silva', 'user-1', new Date('2026-12-20T23:59:59-03:00')),
+    null
+  );
+
+  // Durante o período: gera registro completo
+  const record = buildCienteParalisacaoRecord('Maria Silva', 'user-1', new Date('2026-12-21T14:00:00-03:00'));
+  assert.ok(record);
+  assert.equal(record.ciente, true);
+  assert.equal(record.tag, CIENTE_PARALISACAO_TAG_LABEL);
+  assert.equal(record.solicitanteNome, 'Maria Silva');
+  assert.equal(record.solicitanteId, 'user-1');
+  assert.equal(record.dataSaoPaulo, '2026-12-21');
+
+  // Após o período (01/01/2027): não gera registro para novos pedidos
+  assert.equal(
+    buildCienteParalisacaoRecord('Maria Silva', 'user-1', new Date('2027-01-01T00:00:00-03:00')),
+    null
+  );
+
+  // Pedido antigo sem registro não recebe tag retroativa
+  const oldOrder = {
+    id: 'old-1',
+    createdAt: '2026-12-10T10:00:00Z',
+    statusHistory: [{ statusLabel: 'Criação do Pedido', date: '2026-12-10T10:00:00Z', userName: 'João' }],
+  };
+  assert.equal(hasOrderCienteParalisacao(oldOrder), false);
+
+  // Pedido com registro no statusHistory (listagem lightweight) mantém tag permanentemente
+  const periodOrderLightweight = {
+    id: 'new-1',
+    userId: 'user-1',
+    userName: 'Maria Silva',
+    createdAt: '2026-12-22T15:30:00Z',
+    statusHistory: [
+      { statusLabel: 'Criação do Pedido', date: '2026-12-22T15:30:00Z', userName: 'Maria Silva' },
+      {
+        statusLabel: 'Ciência da Paralisação (21/12/2026 a 31/12/2026)',
+        date: '2026-12-22T15:30:00Z',
+        userName: 'Maria Silva',
+        tag: CIENTE_PARALISACAO_HISTORY_TAG,
+      },
+    ],
+  };
+  assert.equal(hasOrderCienteParalisacao(periodOrderLightweight), true);
+  assert.equal(getOrderCienteParalisacaoInfo(periodOrderLightweight)?.solicitanteNome, 'Maria Silva');
+});
+
+test('6. Tag laranja ⚠️ CIENTE DA PARALISAÇÃO exibida nos cards, listagens, detalhes e histórico', () => {
+  const badgeCode = fs.readFileSync('components/compras/CienteParalisacaoBadge.tsx', 'utf8');
+  assert.ok(badgeCode.includes('bg-orange-50'));
+  assert.ok(badgeCode.includes('text-orange-700'));
+  assert.ok(badgeCode.includes('CIENTE_PARALISACAO_TAG_LABEL'));
+
+  ['components/TrackingScreen.tsx', 'components/TrackingList.tsx', 'components/OrderDetailsScreen.tsx'].forEach(
+    (file) => {
+      const code = fs.readFileSync(file, 'utf8');
+      assert.ok(code.includes('CienteParalisacaoBadge'), `${file} deve renderizar CienteParalisacaoBadge`);
+    }
+  );
 });

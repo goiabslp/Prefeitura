@@ -356,6 +356,7 @@ export interface StatusMovement {
   date: string;
   userName: string;
   justification?: string;
+  tag?: string;
 }
 
 export interface Attachment {
@@ -394,6 +395,15 @@ export interface Order {
   assigned_user_id?: string;
   priority?: 'Normal' | 'Média' | 'Alta' | 'Urgência' | 'normal'; // Allow lowercase 'normal' for back compatibility
   updatedAt?: string; // Add updatedAt
+  cienteParalisacao?: {
+    ciente: boolean;
+    tag: string;
+    solicitanteId?: string;
+    solicitanteNome: string;
+    dataHora: string;
+    dataSaoPaulo: string;
+    periodoParalisacao: string;
+  };
 }
 
 export interface Person {

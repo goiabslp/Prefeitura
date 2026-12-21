@@ -134,6 +134,10 @@ export const ComprasFimDeAnoModal: React.FC<ComprasFimDeAnoModalProps> = ({
             </div>
           </div>
 
+          <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3.5 py-2.5 text-xs sm:text-[13px] text-emerald-900 font-semibold leading-snug">
+            Novos pedidos poderão ser realizados normalmente durante a paralisação.
+          </div>
+
           <p className="text-sm text-slate-600 font-semibold text-center pt-0.5 flex items-center justify-center gap-1.5">
             <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
             <span>Agradecemos a compreensão de todos e desejamos boas festas!</span>

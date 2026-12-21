@@ -13,6 +13,7 @@ import { Order, AppState, BlockType, Attachment, InventoryCategory, PurchaseAcco
 import { addToInventory, savePurchaseOrder, updateOrderStatus } from '../services/comprasService';
 import { purchaseAccountService } from '../services/purchaseAccountService';
 import { formatLocalDate } from '../utils/dateUtils';
+import { CienteParalisacaoBadge } from './compras/CienteParalisacaoBadge';
 
 const HashIcon = ({ className }: { className?: string }) => (
     <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -264,11 +265,12 @@ export const OrderDetailsScreen: React.FC<OrderDetailsScreenProps> = ({
                     [...order.statusHistory].reverse().map((move, idx) => (
                         <div key={idx} className="relative pl-16 desktop:pl-20 group animate-fade-in" style={{ animationDelay: `${idx * 50}ms` }}>
                             <div className={`absolute left-4 desktop:left-8 top-0 w-12 h-12 rounded-2xl border-4 border-white shadow-sm flex items-center justify-center z-10 transition-transform group-hover:scale-110 ${idx === 0
-                                ? (move.statusLabel.includes('Cancela') || move.statusLabel.includes('Rejeição') ? 'bg-rose-50 text-rose-600' : move.statusLabel.includes('Aprova') ? 'bg-emerald-50 text-emerald-600' : 'bg-indigo-600 text-white')
-                                : 'bg-white text-slate-400 border-slate-100 shadow-sm'
+                                ? (move.statusLabel.includes('Cancela') || move.statusLabel.includes('Rejeição') ? 'bg-rose-50 text-rose-600' : move.statusLabel.includes('Aprova') ? 'bg-emerald-50 text-emerald-600' : move.statusLabel.includes('Ciência da Paralisação') ? 'bg-orange-50 text-orange-600' : 'bg-indigo-600 text-white')
+                                : (move.statusLabel.includes('Ciência da Paralisação') ? 'bg-orange-50 text-orange-600 border-orange-100 shadow-sm' : 'bg-white text-slate-400 border-slate-100 shadow-sm')
                                 }`}>
                                 {move.statusLabel.includes('Aprova') ? <CheckCircle2 className="w-5 h-5" /> :
                                     (move.statusLabel.includes('Cancela') || move.statusLabel.includes('Rejeição')) ? <XCircle className="w-5 h-5" /> :
+                                        move.statusLabel.includes('Ciência da Paralisação') ? <AlertTriangle className="w-5 h-5" /> :
                                         move.statusLabel.includes('Criação') ? <Sparkles className="w-5 h-5" /> :
                                             move.statusLabel.includes('Recebido') ? <PackageCheck className="w-5 h-5" /> :
                                                 move.statusLabel.includes('Dotação') ? <Landmark className="w-5 h-5" /> :
@@ -655,6 +657,9 @@ export const OrderDetailsScreen: React.FC<OrderDetailsScreenProps> = ({
                                 {order.status === 'pending' && <span className="text-[9px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200 uppercase tracking-wide flex items-center gap-1.5 w-fit"><Clock className="w-3 h-3" /> Pendente</span>}
                                 {order.status === 'awaiting_ficha' && <span className="text-[9px] font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-100 uppercase tracking-wide flex items-center gap-1.5 w-fit"><Clock className="w-3 h-3 animate-pulse" /> Aguardando Ficha</span>}
                                 {order.status === 'rejected' && <span className="text-[9px] font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full border border-rose-100 uppercase tracking-wide flex items-center gap-1.5 w-fit"><XCircle className="w-3 h-3" /> Rejeitado</span>}
+                                {order.blockType === 'compras' && (
+                                    <CienteParalisacaoBadge order={order} showDetails />
+                                )}
                                 {order.status === 'payment_account' && (
                                     <button
                                         onClick={async () => {

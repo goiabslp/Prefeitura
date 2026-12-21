@@ -12,6 +12,18 @@ export const COMPRAS_FIM_DE_ANO_TIMEZONE = 'America/Sao_Paulo';
 export const COMPRAS_FIM_DE_ANO_START_DATE = '2026-12-21';
 export const COMPRAS_FIM_DE_ANO_END_DATE = '2026-12-31';
 export const COMPRAS_FIM_DE_ANO_STORAGE_PREFIX = 'prefeitura_compras_comunicado_fim_ano_2026_';
+export const CIENTE_PARALISACAO_TAG_LABEL = '⚠️ CIENTE DA PARALISAÇÃO';
+export const CIENTE_PARALISACAO_HISTORY_TAG = 'CIENTE_PARALISACAO_2026';
+
+export interface CienteParalisacaoRecord {
+  ciente: boolean;
+  tag: string;
+  solicitanteId?: string;
+  solicitanteNome: string;
+  dataHora: string;
+  dataSaoPaulo: string;
+  periodoParalisacao: string;
+}
 
 export interface StorageLike {
   getItem: (key: string) => string | null;
@@ -123,3 +135,72 @@ export function markComprasFimDeAnoModalSeen(
     // Ignora falhas de acesso ao storage (ex.: navegação privada restritiva)
   }
 }
+
+/**
+ * Gera o registro permanente de ciência da paralisação de fim de ano caso a data
+ * esteja entre 21/12/2026 e 31/12/2026 (America/Sao_Paulo).
+ * Fora desse período, retorna null (não aplica retroativamente nem após 31/12/2026).
+ */
+export function buildCienteParalisacaoRecord(
+  solicitanteNome: string,
+  solicitanteId?: string,
+  referenceDate: Date = new Date()
+): CienteParalisacaoRecord | null {
+  if (!isComprasFimDeAnoPeriodActive(referenceDate)) {
+    return null;
+  }
+
+  return {
+    ciente: true,
+    tag: CIENTE_PARALISACAO_TAG_LABEL,
+    solicitanteId,
+    solicitanteNome: solicitanteNome || 'Solicitante',
+    dataHora: referenceDate.toISOString(),
+    dataSaoPaulo: getSaoPauloDateString(referenceDate),
+    periodoParalisacao: '21/12/2026 a 31/12/2026',
+  };
+}
+
+/**
+ * Extrai o registro permanente de ciência da paralisação vinculado a um pedido,
+ * verificando exclusivamente os metadados persistidos no pedido (sem aplicação retroativa).
+ */
+export function getOrderCienteParalisacaoInfo(order: any): CienteParalisacaoRecord | null {
+  if (!order) return null;
+
+  const directRecord = order.cienteParalisacao;
+  if (directRecord && directRecord.ciente) {
+    return directRecord;
+  }
+
+  const snapshotRecord = order.documentSnapshot?.content?.cienteParalisacaoFimAno;
+  if (snapshotRecord && snapshotRecord.ciente) {
+    return snapshotRecord;
+  }
+
+  const history = Array.isArray(order.statusHistory) ? order.statusHistory : [];
+  const historyMatch = history.find(
+    (item: any) =>
+      item?.tag === CIENTE_PARALISACAO_HISTORY_TAG ||
+      (typeof item?.statusLabel === 'string' && item.statusLabel.includes('Ciência da Paralisação'))
+  );
+
+  if (historyMatch) {
+    return {
+      ciente: true,
+      tag: CIENTE_PARALISACAO_TAG_LABEL,
+      solicitanteId: order.userId,
+      solicitanteNome: historyMatch.userName || order.userName || 'Solicitante',
+      dataHora: historyMatch.date || order.createdAt,
+      dataSaoPaulo: getSaoPauloDateString(new Date(historyMatch.date || order.createdAt)),
+      periodoParalisacao: '21/12/2026 a 31/12/2026',
+    };
+  }
+
+  return null;
+}
+
+export function hasOrderCienteParalisacao(order: any): boolean {
+  return getOrderCienteParalisacaoInfo(order) !== null;
+}
+

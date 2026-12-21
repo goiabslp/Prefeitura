@@ -3,6 +3,11 @@ import { Order, InventoryItem, InventoryCategory, PurchaseAccount, InventoryImpo
 import { notificationService } from './notificationService';
 
 import { handleSupabaseError } from '../utils/errorUtils';
+import {
+    buildCienteParalisacaoRecord,
+    CIENTE_PARALISACAO_HISTORY_TAG,
+    getOrderCienteParalisacaoInfo
+} from '../utils/comprasComunicado';
 
 export const notifyPurchaseOrderRealtime = (payload: {
     eventType: 'INSERT' | 'UPDATE' | 'DELETE' | 'APPROVAL';
@@ -142,7 +147,14 @@ export const getAllPurchaseOrders = async (lightweight = true, page = 0, limit =
         budgetFileUrl: item.budget_file_url,
         attachments: item.attachments,
         completionForecast: item.completion_forecast,
-        requestingSector: item.profiles?.sector || 'Sem Setor'
+        requestingSector: item.profiles?.sector || 'Sem Setor',
+        cienteParalisacao: getOrderCienteParalisacaoInfo({
+            userId: item.user_id,
+            userName: item.user_name,
+            createdAt: item.created_at,
+            statusHistory: item.status_history,
+            documentSnapshot: lightweight ? undefined : item.document_snapshot
+        }) || undefined
     }));
 };
 
@@ -170,7 +182,14 @@ export const getPurchaseOrderById = async (id: string): Promise<Order> => {
         documentSnapshot: data.document_snapshot,
         budgetFileUrl: data.budget_file_url,
         attachments: data.attachments,
-        completionForecast: data.completion_forecast
+        completionForecast: data.completion_forecast,
+        cienteParalisacao: getOrderCienteParalisacaoInfo({
+            userId: data.user_id,
+            userName: data.user_name,
+            createdAt: data.created_at,
+            statusHistory: data.status_history,
+            documentSnapshot: data.document_snapshot
+        }) || undefined
     };
 };
 
@@ -204,6 +223,31 @@ export const savePurchaseOrder = async (order: Order): Promise<void> => {
         }
     } else {
         isNewOrder = true;
+    }
+
+    // Garante registro permanente da ciência da paralisação em novos pedidos entre 21/12/2026 e 31/12/2026
+    if (isNewOrder) {
+        const refDate = order.createdAt ? new Date(order.createdAt) : new Date();
+        const existingCiente = getOrderCienteParalisacaoInfo(order);
+        const cienteRecord = existingCiente || buildCienteParalisacaoRecord(order.userName, order.userId, refDate);
+        if (cienteRecord) {
+            if (dbOrder.document_snapshot?.content && !(dbOrder.document_snapshot.content as any).cienteParalisacaoFimAno) {
+                (dbOrder.document_snapshot.content as any).cienteParalisacaoFimAno = cienteRecord;
+            }
+            const currentHistory = Array.isArray(dbOrder.status_history) ? [...dbOrder.status_history] : [];
+            const alreadyInHistory = currentHistory.some(
+                (h: any) => h?.tag === CIENTE_PARALISACAO_HISTORY_TAG || h?.statusLabel?.includes('Ciência da Paralisação')
+            );
+            if (!alreadyInHistory) {
+                currentHistory.push({
+                    statusLabel: 'Ciência da Paralisação (21/12/2026 a 31/12/2026)',
+                    date: cienteRecord.dataHora,
+                    userName: cienteRecord.solicitanteNome,
+                    tag: CIENTE_PARALISACAO_HISTORY_TAG
+                });
+                dbOrder.status_history = currentHistory;
+            }
+        }
     }
 
     // Account validation is now handled during state transitions in updateOrderStatus/updatePurchaseStatus

@@ -14,6 +14,7 @@ import { User as UserType, Order, AppState, BlockType, Attachment, Sector, Purch
 import { DocumentPreview } from './DocumentPreview';
 import { uploadFile } from '../services/storageService';
 import { AccountSelectionModal } from './compras/AccountSelectionModal';
+import { CienteParalisacaoBadge } from './compras/CienteParalisacaoBadge';
 import { updateOrderAccount } from '../services/comprasService';
 import { formatLocalDate } from '../utils/dateUtils';
 import { useOficios, useOficio, useUpdateOficioDescription, useInfiniteOficios } from '../hooks/useOficios';
@@ -1439,9 +1440,12 @@ export const TrackingScreen: React.FC<TrackingScreenProps> = ({
                                                         ) : order.userName)}
                                                     </h3>
                                                     {isCompras ? (
-                                                        <p className="text-[10px] text-slate-400 font-medium">
-                                                            {order.userName}
-                                                        </p>
+                                                        <div className="flex flex-col items-center">
+                                                            <p className="text-[10px] text-slate-400 font-medium">
+                                                                {order.userName}
+                                                            </p>
+                                                            <CienteParalisacaoBadge order={order} className="mt-1 items-center" />
+                                                        </div>
                                                     ) : null}
                                                 </div>
 
@@ -1911,7 +1915,13 @@ export const TrackingScreen: React.FC<TrackingScreenProps> = ({
                             <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
                                 <div className="flex items-center gap-4">
                                     <div className="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-600/20"><History className="w-6 h-6 text-white" /></div>
-                                    <div><h3 className="text-xl font-black text-slate-900 tracking-tight uppercase">Auditoria de Movimentação</h3><p className="text-xs font-bold text-indigo-600 font-mono">{historyOrder.protocol} • {historyOrder.title}</p></div>
+                                    <div>
+                                        <h3 className="text-xl font-black text-slate-900 tracking-tight uppercase">Auditoria de Movimentação</h3>
+                                        <p className="text-xs font-bold text-indigo-600 font-mono">{historyOrder.protocol} • {historyOrder.title}</p>
+                                        {historyOrder.blockType === 'compras' && (
+                                            <CienteParalisacaoBadge order={historyOrder} showDetails className="mt-1.5" />
+                                        )}
+                                    </div>
                                 </div>
                                 <button onClick={() => setHistoryOrder(null)} className="p-3 hover:bg-white hover:shadow-md rounded-2xl text-slate-400 hover:text-slate-900 transition-all active:scale-90"><X className="w-6 h-6" /></button>
                             </div>

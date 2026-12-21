@@ -11,6 +11,7 @@ import { User as UserType, Order, AppState, BlockType, Attachment } from '../typ
 import { DocumentPreview } from './DocumentPreview';
 import { uploadFile } from '../services/storageService';
 import { formatLocalDate, formatLocalDateTime } from '../utils/dateUtils';
+import { CienteParalisacaoBadge } from './compras/CienteParalisacaoBadge';
 
 const HashIcon = ({ className }: { className?: string }) => (
     <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -615,9 +616,12 @@ export const TrackingScreen: React.FC<TrackingScreenProps> = ({
                                                             {content?.destination || '---'}
                                                         </p>
                                                     ) : isCompras ? (
-                                                        <p className="text-[10px] text-slate-400 font-medium">
-                                                            {order.userName}
-                                                        </p>
+                                                        <div className="flex flex-col items-center">
+                                                            <p className="text-[10px] text-slate-400 font-medium">
+                                                                {order.userName}
+                                                            </p>
+                                                            <CienteParalisacaoBadge order={order} className="mt-1 items-center" />
+                                                        </div>
                                                     ) : (order.blockType === 'oficio' ? (
                                                         <p className="text-[10px] text-slate-400 font-medium">
                                                             {order.userName}

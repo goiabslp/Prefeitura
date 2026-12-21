@@ -52,6 +52,7 @@ import {
 import { FloatingNotification } from './components/FloatingNotification';
 
 import * as comprasService from './services/comprasService';
+import { buildCienteParalisacaoRecord, CIENTE_PARALISACAO_HISTORY_TAG } from './utils/comprasComunicado';
 import * as diariasService from './services/diariasService';
 import * as counterService from './services/counterService';
 import * as signatureService from './services/signatureService';
@@ -3661,6 +3662,32 @@ timestamp: ${new Date().toISOString()}`);
         initialStatus = hasFicha ? 'pending' : 'awaiting_ficha';
       }
 
+      const cienteParalisacaoRecord = activeBlock === 'compras'
+        ? buildCienteParalisacaoRecord(currentUser.name, currentUser.id)
+        : null;
+
+      if (cienteParalisacaoRecord) {
+        (finalSnapshot.content as any).cienteParalisacaoFimAno = cienteParalisacaoRecord;
+      }
+
+      const comprasInitialHistory = activeBlock === 'compras'
+        ? [
+            {
+              statusLabel: initialStatus === 'awaiting_ficha' ? 'Pedido Criado (Aguardando Ficha)' : 'Criação do Pedido',
+              date: new Date().toISOString(),
+              userName: currentUser.name
+            },
+            ...(cienteParalisacaoRecord
+              ? [{
+                  statusLabel: 'Ciência da Paralisação (21/12/2026 a 31/12/2026)',
+                  date: cienteParalisacaoRecord.dataHora,
+                  userName: currentUser.name,
+                  tag: CIENTE_PARALISACAO_HISTORY_TAG
+                }]
+              : [])
+          ]
+        : [];
+
       finalOrder = {
         id: Date.now().toString(),
         protocol: protocolString,
@@ -3672,12 +3699,11 @@ timestamp: ${new Date().toISOString()}`);
         blockType: activeBlock,
         documentSnapshot: finalSnapshot,
         paymentStatus: activeBlock === 'diarias' ? 'pending' : undefined,
-        statusHistory: activeBlock === 'compras' 
-          ? [{ statusLabel: initialStatus === 'awaiting_ficha' ? 'Pedido Criado (Aguardando Ficha)' : 'Criação do Pedido', date: new Date().toISOString(), userName: currentUser.name }] 
-          : [],
+        statusHistory: comprasInitialHistory,
         attachments: appState.content.attachments || [],
         description: customDescription || appState.content.description || '',
-        requestingSector: (activeBlock === 'oficio' || activeBlock === 'compras') ? currentUser.sector : undefined
+        requestingSector: (activeBlock === 'oficio' || activeBlock === 'compras') ? currentUser.sector : undefined,
+        ...(cienteParalisacaoRecord ? { cienteParalisacao: cienteParalisacaoRecord } : {})
       };
 
       if (activeBlock === 'compras') {
