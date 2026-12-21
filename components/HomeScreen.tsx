@@ -4,6 +4,7 @@ import { UserRole, UIConfig, AppPermission, BlockType, DiariaEvento, Order, User
 import { UpcomingEventsNotification } from './calendario/UpcomingEventsNotification';
 import { useSystemSettings } from '../contexts/SystemSettingsContext';
 import { ExcelImportModal } from './compras/ExcelImportModal';
+import { ComprasFimDeAnoModal } from './compras/ComprasFimDeAnoModal';
 import { NoticiasAnnouncementModal } from './noticias/NoticiasAnnouncementModal';
 import { userCanAccessSubmodule, userCanAccessModuleParent, MODULE_ACCESS_TREE } from '../services/permissionService';
 
@@ -910,6 +911,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     onClose={() => setIsExcelModalOpen(false)}
                 />
             )}
+
+            {/* Comunicado de Fim de Ano — Setor de Compras (/Compras) */}
+            <ComprasFimDeAnoModal
+                isActive={activeBlock === 'compras'}
+                userId={userId}
+            />
 
             <UpcomingEventsNotification />
 
